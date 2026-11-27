@@ -3,735 +3,1271 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RandomADB Pro - Procesador de Números Telefónicos</title>
+    <title>RandomADB Pro</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/libphonenumber-js@1.11.18/bundle/libphonenumber-min.js"></script>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
 
         :root {
-            --primary: #667eea;
-            --primary-dark: #5568d3;
-            --secondary: #764ba2;
-            --success: #48bb78;
-            --warning: #ed8936;
-            --danger: #f56565;
-            --info: #4299e1;
-            --dark: #2d3748;
-            --light: #edf2f7;
-            --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            --card-shadow: 0 10px 40px rgba(0,0,0,0.1);
-            --button-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            --page: #1f2b33;
+            --body: #6fd6c6;
+            --body-shade: #4fb5a4;
+            --body-deep: #2f8d7f;
+            --screen: #163a33;
+            --screen-glow: #a6f5d6;
+            --screen-dim: #4f8f7d;
+            --paper: #f3f7f4;
+            --ink: #15302a;
+            --k-red: #e8583f;
+            --k-yellow: #f6cf55;
+            --k-blue: #4aa6e6;
+            --k-green: #79cc6e;
+            --k-pink: #f29bc5;
+            --k-purple: #a48ae8;
+            --k-orange: #ff8a3d;
+            --pixel: 'VT323', 'Courier New', monospace;
+            --mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
         }
+
+        html { background: var(--page); }
 
         body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: var(--bg-gradient);
+            font-family: var(--mono);
+            color: var(--ink);
             min-height: 100vh;
-            padding: 20px;
-            color: var(--dark);
+            padding: 36px 16px 56px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
         }
 
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
+        /* ---- Consola ---- */
+        .unit {
+            width: 100%;
+            max-width: 540px;
+            background: var(--body);
+            border-radius: 44px 44px 36px 36px;
+            padding: 26px 26px 30px;
+            box-shadow:
+                inset 0 -10px 0 var(--body-shade),
+                inset 0 4px 0 rgba(255,255,255,0.35),
+                0 30px 60px rgba(0,0,0,0.45);
         }
 
-        header {
-            text-align: center;
-            color: white;
-            margin-bottom: 30px;
-            padding: 20px;
-        }
-
-        h1 {
-            font-size: 2.5em;
-            font-weight: 800;
-            margin-bottom: 10px;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
-        }
-
-        .subtitle {
-            font-size: 1.1em;
-            opacity: 0.9;
-        }
-
-        .card {
-            background: white;
-            border-radius: 20px;
-            padding: 30px;
-            margin-bottom: 20px;
-            box-shadow: var(--card-shadow);
-        }
-
-        .card-title {
-            font-size: 1.5em;
-            font-weight: 700;
-            margin-bottom: 20px;
-            color: var(--primary);
+        .topbar {
             display: flex;
             align-items: center;
-            gap: 10px;
+            justify-content: space-between;
+            margin-bottom: 14px;
+            padding: 0 6px;
         }
+        .brand { font-family: var(--pixel); font-size: 22px; letter-spacing: 0.08em; color: var(--body-deep); }
+        .vents { display: flex; gap: 5px; }
+        .vents span { width: 4px; height: 22px; border-radius: 2px; background: var(--body-shade); }
+        .topright { display: flex; align-items: center; gap: 12px; }
+        .led {
+            width: 10px; height: 10px; border-radius: 50%;
+            background: var(--screen-glow);
+            box-shadow: 0 0 10px var(--screen-glow);
+            animation: blink 2.4s infinite;
+        }
+        @keyframes blink { 0%, 90%, 100% { opacity: 1; } 95% { opacity: 0.25; } }
+        .sndbtn {
+            font: 16px var(--pixel);
+            letter-spacing: 0.06em;
+            color: var(--body-deep);
+            background: transparent;
+            border: 2px solid var(--body-deep);
+            border-radius: 8px;
+            padding: 2px 8px 0;
+            cursor: pointer;
+        }
+        .sndbtn:hover { background: var(--body-deep); color: var(--body); }
 
-        .card-title::before {
-            content: '';
-            width: 4px;
-            height: 24px;
-            background: var(--bg-gradient);
-            border-radius: 2px;
+        /* ---- Pantalla con cara ---- */
+        .screen {
+            background: var(--screen);
+            border-radius: 22px;
+            padding: 18px 18px 16px;
+            box-shadow: inset 0 0 0 6px var(--body-deep), inset 0 0 40px rgba(0,0,0,0.5);
+            display: grid;
+            grid-template-columns: 116px 1fr;
+            gap: 16px;
+            align-items: center;
+            margin-bottom: 16px;
         }
+        .face {
+            position: relative;
+            width: 116px;
+            height: 92px;
+            background: #0c2420;
+            border-radius: 14px;
+            box-shadow: inset 0 0 14px rgba(0,0,0,0.6);
+        }
+        .eye {
+            position: absolute;
+            top: 26px;
+            width: 14px;
+            height: 22px;
+            background: var(--screen-glow);
+            border-radius: 2px;
+            box-shadow: 0 0 10px rgba(166,245,214,0.45);
+            translate: var(--gx, 0px) var(--gy, 0px);
+            transition: translate 0.12s linear;
+            animation: blink-eye 4.5s infinite;
+        }
+        .eye.l { left: 30px; }
+        .eye.r { right: 30px; }
+        @keyframes blink-eye { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+        .mouth {
+            position: absolute;
+            left: 50%;
+            bottom: 14px;
+            width: 40px;
+            height: 14px;
+            transform: translateX(-50%);
+            border: solid var(--screen-glow);
+            border-width: 0 4px 4px 4px;
+            border-radius: 0 0 22px 22px;
+            box-shadow: 0 0 8px rgba(166,245,214,0.4);
+            transition: all 0.25s;
+        }
+        .face.worry .mouth { border-width: 4px 0 0 0; border-radius: 0; width: 26px; bottom: 18px; }
+        .face.worry .eye { height: 14px; top: 32px; }
+        .face.busy .mouth { width: 18px; height: 18px; border-radius: 50%; border-width: 4px; bottom: 10px; }
+
+        .readout { font-family: var(--pixel); color: var(--screen-glow); min-width: 0; }
+        .readout .mode { font-size: 18px; color: var(--screen-dim); letter-spacing: 0.06em; }
+        #lcdLine1 { font-size: 36px; line-height: 1; margin: 4px 0 6px; text-shadow: 0 0 8px rgba(166,245,214,0.5); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        #lcdLine2 { font-size: 22px; min-height: 26px; color: var(--screen-glow); opacity: 0.9; line-height: 1.2; }
+        #lcdLine2.warn { color: #ffd98a; }
+        #lcdLine2.err { color: #ff9d8a; }
+
+        /* ---- Ajustes globales ---- */
+        .settings {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 0 4px 16px;
+            font-family: var(--pixel);
+            font-size: 18px;
+            color: var(--ink);
+        }
+        .settings select { flex: 1; max-width: 300px; }
+
+        /* ---- Cintas de entrada / salida ---- */
+        .tape-label {
+            font-family: var(--pixel);
+            font-size: 18px;
+            color: var(--body-deep);
+            letter-spacing: 0.1em;
+            margin: 6px 4px 6px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .tape-label b { font-weight: normal; color: var(--ink); }
 
         textarea {
             width: 100%;
-            padding: 15px;
-            border: 2px solid var(--light);
-            border-radius: 12px;
-            font-size: 14px;
-            font-family: 'Courier New', monospace;
-            resize: vertical;
-            transition: all 0.3s;
-            background: #f7fafc;
-        }
-
-        textarea:focus {
-            outline: none;
-            border-color: var(--primary);
-            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-        }
-
-        .counter {
-            margin-top: 10px;
-            font-weight: 600;
-            color: var(--primary);
-            font-size: 0.95em;
-        }
-
-        .button-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 12px;
-            margin: 20px 0;
-        }
-
-        .btn {
-            padding: 14px 20px;
+            background: var(--paper);
+            color: var(--ink);
             border: none;
-            border-radius: 12px;
-            cursor: pointer;
-            font-weight: 600;
-            font-size: 0.95em;
-            transition: all 0.3s;
-            color: white;
-            position: relative;
-            overflow: hidden;
+            border-radius: 14px;
+            padding: 14px 16px;
+            font: 14px/1.6 var(--mono);
+            box-shadow: inset 0 3px 0 var(--body-shade), inset 0 0 0 3px var(--body-deep);
+            resize: vertical;
+            min-height: 120px;
         }
+        textarea:focus { outline: none; box-shadow: inset 0 3px 0 var(--body-shade), inset 0 0 0 3px var(--k-orange); }
+        textarea[readonly] { background: #e6f1ec; min-height: 110px; }
+        textarea::placeholder { color: #8aa59e; }
 
-        .btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(0,0,0,0.2);
-        }
-
-        .btn:active {
-            transform: translateY(0);
-        }
-
-        .btn-primary {
-            background: var(--bg-gradient);
-            box-shadow: var(--button-shadow);
-        }
-
-        .btn-success {
-            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
-        }
-
-        .btn-operation {
-            background: linear-gradient(135deg, var(--btn-color) 0%, var(--btn-color-dark) 100%);
-            text-align: left;
+        /* Casilla de validación (fuera de los módulos) */
+        .vchk {
             display: flex;
             align-items: center;
             gap: 10px;
-        }
-
-        .btn-operation.selected {
-            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.3);
-            transform: scale(1.05);
-        }
-
-        .btn-operation::before {
-            content: '○';
-            font-size: 1.2em;
-        }
-
-        .btn-operation.selected::before {
-            content: '●';
-        }
-
-        .input-group {
-            margin: 15px 0;
-        }
-
-        .input-group label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: 600;
-            color: var(--dark);
-        }
-
-        input[type="number"],
-        input[type="text"],
-        select {
-            width: 100%;
-            padding: 12px;
-            border: 2px solid var(--light);
-            border-radius: 12px;
-            font-size: 14px;
-            transition: all 0.3s;
-            background-color: white;
-        }
-
-        input:focus,
-        select:focus {
-            outline: none;
-            border-color: var(--primary);
-            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-        }
-
-        select {
+            margin: 8px 4px 0;
+            font-size: 13.5px;
+            color: var(--ink);
             cursor: pointer;
-            appearance: none;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23667eea' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
-            background-repeat: no-repeat;
-            background-position: right 12px center;
-            padding-right: 36px;
+        }
+        .vchk input, .check input, .chips input {
+            accent-color: var(--k-orange);
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            cursor: pointer;
         }
 
-        .hidden {
+        /* ---- Teclado ---- */
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin: 18px 0 14px;
+        }
+        .key {
+            position: relative;
+            border: none;
+            border-radius: 14px;
+            background: var(--k);
+            color: #fff;
+            font: 20px var(--pixel);
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+            padding: 16px 6px 10px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 rgba(0,0,0,0.25), inset 0 -4px 0 rgba(0,0,0,0.15), inset 0 2px 0 rgba(255,255,255,0.35);
+            transition: transform 0.08s, box-shadow 0.08s;
+            text-shadow: 0 2px 0 rgba(0,0,0,0.25);
+        }
+        .key:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,0.25), inset 0 -2px 0 rgba(0,0,0,0.15); }
+        .key .n { position: absolute; top: 3px; left: 6px; font-size: 13px; opacity: 0.8; }
+        .key.sel { outline: 3px solid var(--ink); outline-offset: 2px; }
+        .key.sel::after {
+            content: '';
+            position: absolute;
+            top: 6px; right: 7px;
+            width: 7px; height: 7px;
+            background: #fff;
+            border-radius: 50%;
+            box-shadow: 0 0 6px #fff;
+        }
+        .k1 { --k: var(--k-red); }
+        .k2 { --k: var(--k-orange); }
+        .k3 { --k: var(--k-yellow); color: var(--ink); text-shadow: none; }
+        .k4 { --k: var(--k-green); }
+        .k5 { --k: var(--k-blue); }
+        .k6 { --k: var(--k-pink); }
+        .k7 { --k: var(--k-purple); }
+        .k8 { --k: var(--k-yellow); color: var(--ink); text-shadow: none; }
+        .k9 { --k: var(--k-green); }
+        .k10 { --k: var(--k-blue); }
+
+        /* ---- Panel de ajustes del modo ---- */
+        .extra {
             display: none;
+            background: var(--body-shade);
+            border-radius: 16px;
+            padding: 14px 16px;
+            margin: 0 0 16px;
+            box-shadow: inset 0 3px 0 rgba(255,255,255,0.2);
         }
+        .extra.visible { display: block; }
+        .extra p { font-size: 14px; color: var(--ink); }
+        .extra code { font-family: var(--mono); background: rgba(255,255,255,0.35); padding: 0 4px; border-radius: 4px; }
 
-        #extractorContent {
-            transition: all 0.3s ease;
-            overflow: hidden;
+        label {
+            display: block;
+            font-family: var(--pixel);
+            font-size: 18px;
+            letter-spacing: 0.04em;
+            color: var(--ink);
+            margin: 10px 0 6px;
         }
-
-        #extractorIcon {
-            transition: transform 0.3s ease;
-        }
-
-        .action-buttons {
-            display: flex;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-
-        .action-buttons .btn {
-            flex: 1;
-            min-width: 150px;
-        }
-
-        .process-btn {
+        input[type="text"], input[type="number"], select {
             width: 100%;
-            padding: 18px;
-            font-size: 1.1em;
-            margin: 20px 0;
+            background: var(--paper);
+            color: var(--ink);
+            border: none;
+            border-radius: 10px;
+            padding: 10px 12px;
+            font: 14px var(--mono);
+            box-shadow: inset 0 0 0 2px var(--body-deep);
+        }
+        select { cursor: pointer; }
+        input:focus, select:focus { outline: none; box-shadow: inset 0 0 0 2px var(--k-orange); }
+
+        /* ---- Botones de acción ---- */
+        .actions { display: flex; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+        .bigkey {
+            flex: 1;
+            border: none;
+            border-radius: 16px;
+            padding: 14px 10px 12px;
+            font: 26px var(--pixel);
+            text-transform: uppercase;
+            cursor: pointer;
+            color: #fff;
+            background: var(--k-orange);
+            box-shadow: 0 7px 0 #c25a1c, inset 0 2px 0 rgba(255,255,255,0.35);
+            text-shadow: 0 2px 0 rgba(0,0,0,0.25);
+            transition: transform 0.08s, box-shadow 0.08s;
+        }
+        .bigkey:active { transform: translateY(5px); box-shadow: 0 2px 0 #c25a1c; }
+        .bigkey.sm { flex: 0 0 auto; padding: 12px 18px 10px; font-size: 22px; background: var(--k-blue); box-shadow: 0 7px 0 #2f6fa3, inset 0 2px 0 rgba(255,255,255,0.35); }
+        .bigkey.sm:active { box-shadow: 0 2px 0 #2f6fa3; }
+        .bigkey.dark { background: var(--body-deep); box-shadow: 0 7px 0 #1f5f55, inset 0 2px 0 rgba(255,255,255,0.25); }
+        .bigkey.dark:active { box-shadow: 0 2px 0 #1f5f55; }
+        .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+        /* ---- Módulos (teclas de función) ---- */
+        .modules { width: 100%; max-width: 540px; margin-top: 34px; display: grid; gap: 14px; }
+        details.mod {
+            background: #2b4a50;
+            border-radius: 22px;
+            overflow: hidden;
+            box-shadow: inset 0 0 0 2px #3c6670;
+        }
+        details.mod > summary {
+            list-style: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 16px 20px;
+            user-select: none;
+        }
+        details.mod > summary::-webkit-details-marker { display: none; }
+        .modkey {
+            width: 40px; height: 40px;
+            border-radius: 10px;
+            display: grid; place-items: center;
+            font: 22px var(--pixel);
+            color: #fff;
+            background: var(--k);
+            box-shadow: 0 4px 0 rgba(0,0,0,0.3), inset 0 2px 0 rgba(255,255,255,0.35);
+            flex-shrink: 0;
+        }
+        .modname { font-family: var(--pixel); font-size: 24px; color: var(--screen-glow); letter-spacing: 0.04em; }
+        .modhint { margin-left: auto; font-size: 12px; color: #9fc4c2; }
+        .modtoggle { font-family: var(--pixel); font-size: 26px; color: var(--screen-glow); width: 16px; text-align: center; transition: transform 0.2s; }
+        details.mod[open] .modtoggle { transform: rotate(45deg); }
+        .modbody { padding: 4px 20px 22px; }
+        .modbody label { color: var(--screen-glow); }
+        .modbody textarea, .modbody input[type="text"], .modbody input[type="number"], .modbody select { background: #e6f1ec; }
+        .modbody .hint { font-size: 12.5px; color: #a6cbc7; margin-top: 6px; line-height: 1.5; }
+        .modbody .hint code { color: var(--screen-glow); }
+        .modbody .vchk { color: #cfe6e3; margin: 12px 0 0; }
+        .modbody .vchk input { accent-color: var(--k-orange); }
+
+        .chips { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        .chips label {
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--mono);
+            font-size: 13px;
+            color: var(--ink);
+            background: #e6f1ec;
+            border-radius: 10px;
+            padding: 8px 10px;
+            cursor: pointer;
+            letter-spacing: 0;
         }
 
-        .info-box {
-            background: linear-gradient(135deg, #e6fffa 0%, #b2f5ea 100%);
-            border-left: 4px solid var(--success);
-            padding: 15px;
-            border-radius: 12px;
-            margin: 15px 0;
+        .result-block {
+            background: #e6f1ec;
+            border-radius: 14px;
+            padding: 12px 14px;
+            margin-top: 12px;
+            border-left: 8px solid var(--rc, var(--body-deep));
+        }
+        .result-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+        .result-head .name { font-family: var(--pixel); font-size: 22px; color: var(--ink); }
+        .result-head .count { font-family: var(--pixel); font-size: 20px; color: var(--body-deep); }
+        .country-list { list-style: none; margin: 6px 0 0; font-size: 12.5px; color: #3b5b55; }
+        .result-block textarea { min-height: 80px; margin-top: 8px; font-size: 13px; box-shadow: inset 0 0 0 2px var(--body-shade); }
+        .result-block .actions { margin-top: 10px; }
+        .result-block .bigkey.sm { font-size: 18px; padding: 8px 12px 6px; }
+
+        .counter-line { font-family: var(--pixel); font-size: 18px; color: var(--ink); margin: 6px 4px 0; }
+        .counter-line b { color: var(--k-orange); font-weight: normal; }
+
+        footer {
+            margin-top: 34px;
+            text-align: center;
+            font-family: var(--pixel);
+            font-size: 16px;
+            color: #6e8d93;
+            letter-spacing: 0.06em;
         }
 
-        .info-box strong {
-            color: var(--success);
-        }
-
-        @media (max-width: 768px) {
-            h1 {
-                font-size: 2em;
-            }
-            
-            .button-grid {
-                grid-template-columns: 1fr;
-            }
-            
-            .action-buttons {
-                flex-direction: column;
-            }
-            
-            .action-buttons .btn {
-                width: 100%;
-            }
-        }
-
-        /* Animación de carga */
-        @keyframes pulse {
-            0%, 100% {
-                opacity: 1;
-            }
-            50% {
-                opacity: 0.5;
-            }
-        }
-
-        .processing {
-            animation: pulse 1.5s ease-in-out infinite;
+        @media (max-width: 520px) {
+            .unit { padding: 18px 14px 22px; border-radius: 34px; }
+            .screen { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+            .readout { text-align: center; }
+            .keypad { grid-template-columns: repeat(2, 1fr); }
+            .row2 { grid-template-columns: 1fr; }
+            .chips { grid-template-columns: 1fr; }
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1>🚀 RandomADB Pro</h1>
-            <p class="subtitle">Herramienta profesional para procesar números telefónicos</p>
-        </header>
 
-        <!-- Extractor de Números (Colapsable) -->
-        <div class="card">
-            <div class="card-title" style="cursor: pointer; user-select: none;" onclick="toggleExtractor()">
-                📱 Extractor de Números Telefónicos 
-                <span id="extractorIcon" style="float: right; font-size: 0.8em;">▼</span>
-            </div>
-            <div id="extractorContent" class="hidden">
-                <div class="input-group">
-                    <label>Pega cualquier texto y extrae automáticamente los números:</label>
-                    <textarea id="textoExtractor" rows="6" placeholder="Ejemplo: Mi número es +57 300 123 4567 o llama al 3001234567. También puedes contactarnos al (1) 234-5678..."></textarea>
-                </div>
-                
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 15px;">
-                    <div class="input-group">
-                        <label>Longitud mínima de dígitos:</label>
-                        <input type="number" id="minDigitos" value="7" min="1" max="15">
-                    </div>
-                    
-                    <div class="input-group">
-                        <label>Eliminar código de área:</label>
-                        <select id="codigoAreaSelector" onchange="toggleCodigoAreaManual()">
-                            <option value="0">No eliminar</option>
-                            <option value="1">1 dígito</option>
-                            <option value="2">2 dígitos</option>
-                            <option value="3">3 dígitos</option>
-                            <option value="4">4 dígitos</option>
-                            <option value="manual">Cantidad personalizada</option>
-                        </select>
-                    </div>
-                </div>
-                
-                <div class="input-group hidden" id="codigoAreaManual">
-                    <label>Cantidad de dígitos a eliminar:</label>
-                    <input type="number" id="digitosEliminarArea" min="1" max="10" placeholder="Ej: 5">
-                </div>
-                
-                <button class="btn btn-primary" onclick="extraerNumeros()">Extraer Números</button>
-            </div>
+<main class="unit">
+    <div class="topbar">
+        <div class="vents"><span></span><span></span><span></span></div>
+        <div class="brand">RANDOM ADB</div>
+        <div class="topright">
+            <button class="sndbtn" id="btnSonido" onclick="toggleSonido()">SONIDO ON</button>
+            <div class="led" title="listo"></div>
         </div>
+    </div>
 
-        <!-- Procesador Principal -->
-        <div class="card">
-            <div class="card-title">⚙️ Procesador de Números</div>
-            <div class="input-group">
-                <label>Números telefónicos (uno por línea):</label>
-                <textarea id="numeros" rows="10" placeholder="1278885002&#10;1278885005&#10;1278885027"></textarea>
-                <div id="contadorEntrada" class="counter">📊 Números ingresados: 0</div>
-            </div>
+    <div class="screen">
+        <div class="face" id="face">
+            <div class="eye l"></div>
+            <div class="eye r"></div>
+            <div class="mouth"></div>
+        </div>
+        <div class="readout">
+            <div class="mode" id="lcdMode">MODO · ESPERA</div>
+            <div id="lcdLine1">LISTO</div>
+            <div id="lcdLine2">ingresa números para empezar</div>
+        </div>
+    </div>
 
-            <div class="card-title" style="margin-top: 30px;">🎯 Selecciona una operación:</div>
-            <div class="button-grid">
-                <button class="btn btn-operation" style="--btn-color: #f56565; --btn-color-dark: #e53e3e;" onclick="seleccionarOperacion('eliminar-codigo-area')">Eliminar código de área</button>
-                <button class="btn btn-operation" style="--btn-color: #ed8936; --btn-color-dark: #dd6b20;" onclick="seleccionarOperacion('eliminar-inicio')">Eliminar desde inicio</button>
-                <button class="btn btn-operation" style="--btn-color: #f59e0b; --btn-color-dark: #d97706;" onclick="seleccionarOperacion('eliminar-final')">Eliminar desde final</button>
-                <button class="btn btn-operation" style="--btn-color: #ecc94b; --btn-color-dark: #d69e2e;" onclick="seleccionarOperacion('aleatorizar')">Aleatorizar orden</button>
-                <button class="btn btn-operation" style="--btn-color: #48bb78; --btn-color-dark: #38a169;" onclick="seleccionarOperacion('agregar-inicio')">Agregar al inicio</button>
-                <button class="btn btn-operation" style="--btn-color: #4299e1; --btn-color-dark: #3182ce;" onclick="seleccionarOperacion('agregar-final')">Agregar al final</button>
-                <button class="btn btn-operation" style="--btn-color: #9f7aea; --btn-color-dark: #805ad5;" onclick="seleccionarOperacion('formato-random')">Formato Random</button>
-                <button class="btn btn-operation" style="--btn-color: #8b5cf6; --btn-color-dark: #7c3aed;" onclick="seleccionarOperacion('formato-array')">Formato Array</button>
-                <button class="btn btn-operation" style="--btn-color: #667eea; --btn-color-dark: #5568d3;" onclick="seleccionarOperacion('formato-personalizado')">Formato personalizado</button>
-                <button class="btn btn-operation" style="--btn-color: #718096; --btn-color-dark: #4a5568;" onclick="seleccionarOperacion('eliminar-duplicados')">Eliminar duplicados</button>
-            </div>
+    <div class="settings">
+        <label for="paisDefecto" style="margin:0;font-family:var(--pixel);font-size:18px;color:var(--ink);white-space:nowrap">PAÍS POR DEFECTO</label>
+        <select id="paisDefecto" data-pref>
+            <option value="">Ninguno (solo números con +)</option>
+            <option value="CO">Colombia</option>
+            <option value="MX">México</option>
+            <option value="ES">España</option>
+            <option value="US">Estados Unidos / Canadá</option>
+            <option value="AR">Argentina</option>
+            <option value="CL">Chile</option>
+            <option value="PE">Perú</option>
+            <option value="VE">Venezuela</option>
+            <option value="EC">Ecuador</option>
+            <option value="DO">República Dominicana</option>
+            <option value="PA">Panamá</option>
+            <option value="GT">Guatemala</option>
+            <option value="BR">Brasil</option>
+            <option value="GB">Reino Unido</option>
+            <option value="DE">Alemania</option>
+            <option value="FR">Francia</option>
+            <option value="IT">Italia</option>
+        </select>
+    </div>
 
-            <!-- Inputs dinámicos -->
-            <div id="inputsOperacion">
-                <div class="input-group hidden" id="inputCodigoArea">
-                    <label>Código de área a eliminar:</label>
-                    <select id="codigoAreaProcesador">
+    <div class="tape-label"><span>ENTRADA</span><span><b id="contadorEntrada">0</b> nums</span></div>
+    <textarea id="numeros" rows="7" placeholder="1278885002&#10;1278885005&#10;1278885027"></textarea>
+    <label class="vchk"><input type="checkbox" id="valNumeros" data-pref><span>Validar: descartar números mal formados antes de procesar</span></label>
+
+    <div class="keypad" id="ops">
+        <button class="key k1" data-op="eliminar-codigo-area"><span class="n">1</span>Área</button>
+        <button class="key k2" data-op="eliminar-inicio"><span class="n">2</span>Inicio</button>
+        <button class="key k3" data-op="eliminar-final"><span class="n">3</span>Final</button>
+        <button class="key k4" data-op="aleatorizar"><span class="n">4</span>Azar</button>
+        <button class="key k5" data-op="agregar-inicio"><span class="n">5</span>+ Ini</button>
+        <button class="key k6" data-op="agregar-final"><span class="n">6</span>+ Fin</button>
+        <button class="key k7" data-op="formato-random"><span class="n">7</span>Random</button>
+        <button class="key k8" data-op="formato-array"><span class="n">8</span>Array</button>
+        <button class="key k9" data-op="formato-personalizado"><span class="n">9</span>Formato</button>
+        <button class="key k10" data-op="eliminar-duplicados"><span class="n">0</span>Únicos</button>
+    </div>
+
+    <div class="extra" id="extraCodigoArea">
+        <label style="margin-top:0">Código de área</label>
+        <select id="codigoAreaProcesador" data-pref onchange="toggleCampo('digitosCodigoAreaManual', this.value === 'manual')">
+            <option value="1">1 dígito</option>
+            <option value="2">2 dígitos</option>
+            <option value="3" selected>3 dígitos</option>
+            <option value="4">4 dígitos</option>
+            <option value="manual">Cantidad personalizada</option>
+        </select>
+        <input type="number" id="digitosCodigoAreaManual" data-pref style="margin-top:10px;display:none;" min="1" max="10" placeholder="cantidad de dígitos">
+    </div>
+    <div class="extra" id="extraCantidad">
+        <label style="margin-top:0">Cantidad de dígitos</label>
+        <input type="number" id="cantidadDigitos" data-pref min="1" placeholder="ej. 2">
+    </div>
+    <div class="extra" id="extraDigitos">
+        <label style="margin-top:0">Dígitos a agregar</label>
+        <input type="text" id="digitosAgregar" data-pref placeholder="ej. 57">
+    </div>
+    <div class="extra" id="extraFormato">
+        <label style="margin-top:0">Formato · X = dígito del número</label>
+        <input type="text" id="formatoPersonalizado" data-pref placeholder="ej. +XX XX XXXX XXXX">
+    </div>
+    <div class="extra" id="infoRandom">
+        <p>Convierte la lista en <code>&lt;random(num1|num2|num3)&gt;</code> para autoclickers y autofill.</p>
+    </div>
+    <div class="extra" id="infoArray">
+        <p>Convierte la lista en <code>"num1",</code> una por línea, para código o bases de datos.</p>
+    </div>
+
+    <div class="actions">
+        <button class="bigkey" onclick="procesarNumeros()">Procesar</button>
+        <button class="bigkey dark sm" onclick="limpiarTodo()">C</button>
+    </div>
+
+    <div class="tape-label" style="margin-top:22px"><span>SALIDA</span><span><b id="contadorResultado">0</b> nums</span></div>
+    <textarea id="resultado" rows="7" readonly></textarea>
+    <div class="actions">
+        <button class="bigkey sm" onclick="copiarTexto('resultado')">Copiar</button>
+        <button class="bigkey sm" onclick="guardarTexto('resultado', 'numeros')">Guardar .txt</button>
+    </div>
+</main>
+
+<section class="modules">
+    <details class="mod" id="secExtractor" style="--k: var(--k-pink)">
+        <summary>
+            <span class="modkey">E</span>
+            <span class="modname">EXTRAER</span>
+            <span class="modhint">de un texto</span>
+            <span class="modtoggle">+</span>
+        </summary>
+        <div class="modbody">
+            <label for="textoExtractor" style="margin-top:0">Texto</label>
+            <textarea id="textoExtractor" rows="5" placeholder="Ej. Mi número es +57 300 123 4567 o llama al 3001234567."></textarea>
+            <div class="row2">
+                <div>
+                    <label for="minDigitos">Mínimo de dígitos</label>
+                    <input type="number" id="minDigitos" data-pref value="7" min="5" max="15">
+                </div>
+                <div>
+                    <label for="codigoAreaSelector">Quitar código de área</label>
+                    <select id="codigoAreaSelector" data-pref onchange="toggleCampo('codigoAreaManual', this.value === 'manual')">
+                        <option value="0">No quitar</option>
                         <option value="1">1 dígito</option>
                         <option value="2">2 dígitos</option>
-                        <option value="3" selected>3 dígitos</option>
+                        <option value="3">3 dígitos</option>
                         <option value="4">4 dígitos</option>
                         <option value="manual">Cantidad personalizada</option>
                     </select>
-                    <input type="number" id="digitosCodigoAreaManual" class="hidden" style="margin-top: 10px;" min="1" max="10" placeholder="Cantidad personalizada">
-                </div>
-                <div class="input-group hidden" id="inputCantidad">
-                    <label>Cantidad de dígitos:</label>
-                    <input type="number" id="cantidadDigitos" min="1" placeholder="Ej: 2">
-                </div>
-                <div class="input-group hidden" id="inputDigitos">
-                    <label>Dígitos a agregar:</label>
-                    <input type="text" id="digitosAgregar" placeholder="Ej: 57">
-                </div>
-                <div class="input-group hidden" id="inputFormato">
-                    <label>Formato personalizado (X = dígito del número):</label>
-                    <input type="text" id="formatoPersonalizado" placeholder="Ej: +XX XX XXXX XXXX">
                 </div>
             </div>
-
-            <div class="info-box hidden" id="infoRandom">
-                <strong>📌 Formato Random para Autofill:</strong> Convierte tu lista en formato <code>&lt;random(num1|num2|num3)&gt;</code> perfecto para usar con autoclickers y autofill tools.
+            <div class="extra" id="codigoAreaManual">
+                <label style="margin-top:0">Dígitos a quitar</label>
+                <input type="number" id="digitosEliminarArea" data-pref min="1" max="10" placeholder="ej. 5">
             </div>
+            <label class="vchk"><input type="checkbox" id="valExtractor" data-pref><span>Validar los números extraídos (usa el país por defecto)</span></label>
+            <div class="actions"><button class="bigkey sm" onclick="extraerNumeros()">Extraer</button></div>
+        </div>
+    </details>
 
-            <div class="info-box hidden" id="infoArray" style="background: linear-gradient(135deg, #faf5ff 0%, #e9d5ff 100%); border-left: 4px solid #8b5cf6;">
-                <strong>📌 Formato Array:</strong> Convierte tu lista en formato de array con comillas y saltos de línea: <code>"num1",<br>"num2",<br>"num3",</code> perfecto para programación y bases de datos.
-            </div>
+    <details class="mod" id="secRegion" style="--k: var(--k-green)">
+        <summary>
+            <span class="modkey">R</span>
+            <span class="modname">REGIÓN</span>
+            <span class="modhint">agrupa por continente</span>
+            <span class="modtoggle">+</span>
+        </summary>
+        <div class="modbody">
+            <label for="listaRegion" style="margin-top:0">Lista · con + o 00 delante del país</label>
+            <textarea id="listaRegion" rows="6" placeholder="+34 612 345 678&#10;+52 55 1234 5678&#10;+57 300 123 4567"></textarea>
+            <label class="vchk"><input type="checkbox" id="regionDetectarSinPrefijo" data-pref><span>Intentar detectar también números sin + (pueden ser locales y dar un país incorrecto)</span></label>
+            <label class="vchk"><input type="checkbox" id="valRegion" data-pref><span>Validar antes de agrupar</span></label>
+            <div class="actions"><button class="bigkey sm" onclick="agruparPorRegion()">Agrupar</button></div>
+            <div id="regionResultados"></div>
+        </div>
+    </details>
 
-            <button class="btn btn-primary process-btn" onclick="procesarNumeros()">🚀 Procesar Números</button>
+    <details class="mod" id="secExcluir" style="--k: var(--k-red)">
+        <summary>
+            <span class="modkey">X</span>
+            <span class="modname">EXCLUIR</span>
+            <span class="modhint">o conservar solo algunos</span>
+            <span class="modtoggle">+</span>
+        </summary>
+        <div class="modbody">
+            <label for="listaExcluir" style="margin-top:0">Lista a filtrar</label>
+            <textarea id="listaExcluir" rows="6" placeholder="+1 809 555 1234&#10;+52 55 1234 5678&#10;+57 300 123 4567"></textarea>
 
-            <div class="input-group">
-                <label>Resultado:</label>
-                <textarea id="resultado" rows="10" readonly></textarea>
-                <div id="contadorResultado" class="counter">📊 Números en resultado: 0</div>
-            </div>
+            <label for="codigosExcluir">Códigos de país o área</label>
+            <textarea id="codigosExcluir" rows="2" data-pref placeholder="+1809, 52, 57300"></textarea>
+            <div class="hint">Un código de país (<code>52</code>) o de área (<code>+1809</code>) coincide con los números que empiecen igual. Sin + se compara con los dígitos tal cual.</div>
 
-            <div class="action-buttons">
-                <button class="btn btn-success" onclick="copiarResultados()">📋 Copiar Resultados</button>
-                <button class="btn btn-success" onclick="guardarResultados()">💾 Guardar como TXT</button>
+            <label>O por región completa</label>
+            <div id="excluirRegiones" class="chips"></div>
+
+            <label class="vchk"><input type="checkbox" id="excluirInverso" data-pref><span>Modo inverso: conservar SOLO los números que coincidan (en vez de excluirlos)</span></label>
+            <label class="vchk"><input type="checkbox" id="excluirDetectarSinPrefijo" data-pref><span>Aplicar la detección por país también a números sin +</span></label>
+            <label class="vchk"><input type="checkbox" id="valExcluir" data-pref><span>Validar antes de filtrar</span></label>
+
+            <div class="actions"><button class="bigkey sm" onclick="excluirNumeros()">Aplicar</button></div>
+
+            <label style="margin-top:18px">Resultado</label>
+            <textarea id="resultadoExcluir" rows="6" readonly></textarea>
+            <div class="counter-line" id="contadorExcluir">restantes <b>0</b></div>
+            <div class="actions">
+                <button class="bigkey sm" onclick="copiarTexto('resultadoExcluir')">Copiar</button>
+                <button class="bigkey sm" onclick="guardarTexto('resultadoExcluir', 'filtrados')">Guardar .txt</button>
             </div>
         </div>
+    </details>
+</section>
 
-        <!-- Footer con firma -->
-        <footer style="text-align: center; color: white; padding: 20px; margin-top: 40px;">
-            <p style="font-size: 1.2em; font-weight: 600; opacity: 0.9;">Desarrollado por <strong>ADBCASTLE</strong></p>
-            <p style="font-size: 0.9em; opacity: 0.7; margin-top: 5px;">© 2024 - Herramienta Profesional de Procesamiento Telefónico</p>
-        </footer>
-    </div>
+<footer>DESARROLLADO POR ADBCASTLE</footer>
 
-    <script>
-        let operacionSeleccionada = '';
+<script>
+    /* ---------- Utilidades ---------- */
 
-        // Función para desplegar/colapsar el extractor
-        function toggleExtractor() {
-            const content = document.getElementById('extractorContent');
-            const icon = document.getElementById('extractorIcon');
-            
-            if (content.classList.contains('hidden')) {
-                content.classList.remove('hidden');
-                icon.textContent = '▲';
-            } else {
-                content.classList.add('hidden');
-                icon.textContent = '▼';
-            }
+    function $(id) { return document.getElementById(id); }
+
+    function toggleCampo(id, mostrar) {
+        const el = $(id);
+        if (el.classList.contains('extra')) {
+            el.classList.toggle('visible', mostrar);
+        } else {
+            el.style.display = mostrar ? 'block' : 'none';
         }
+    }
 
-        function seleccionarOperacion(operacion) {
-            operacionSeleccionada = operacion;
-            
-            // Actualizar visualización de botones
-            document.querySelectorAll('.btn-operation').forEach(btn => {
-                btn.classList.remove('selected');
-            });
-            event.target.classList.add('selected');
-            
-            // Mostrar/ocultar inputs según operación
-            document.getElementById('inputCodigoArea').classList.add('hidden');
-            document.getElementById('inputCantidad').classList.add('hidden');
-            document.getElementById('inputDigitos').classList.add('hidden');
-            document.getElementById('inputFormato').classList.add('hidden');
-            document.getElementById('infoRandom').classList.add('hidden');
-            document.getElementById('infoArray').classList.add('hidden');
-            
-            switch(operacion) {
-                case 'eliminar-codigo-area':
-                    document.getElementById('inputCodigoArea').classList.remove('hidden');
-                    break;
-                case 'eliminar-inicio':
-                case 'eliminar-final':
-                    document.getElementById('inputCantidad').classList.remove('hidden');
-                    break;
-                case 'agregar-inicio':
-                case 'agregar-final':
-                    document.getElementById('inputDigitos').classList.remove('hidden');
-                    break;
-                case 'formato-personalizado':
-                    document.getElementById('inputFormato').classList.remove('hidden');
-                    break;
-                case 'formato-random':
-                    document.getElementById('infoRandom').classList.remove('hidden');
-                    break;
-                case 'formato-array':
-                    document.getElementById('infoArray').classList.remove('hidden');
-                    break;
-            }
-        }
+    function mostrarEstado(_id, texto, tipo) {
+        const l2 = $('lcdLine2');
+        l2.textContent = texto;
+        l2.className = tipo === 'warn' ? 'warn' : tipo === 'err' ? 'err' : '';
+        const face = $('face');
+        face.classList.remove('worry', 'ok', 'busy');
+        if (tipo === 'warn' || tipo === 'err') face.classList.add('worry');
+        else if (tipo === 'ok') face.classList.add('ok');
+    }
 
-        // Toggle para el selector de código de área en procesador
-        document.addEventListener('DOMContentLoaded', function() {
-            document.getElementById('codigoAreaProcesador').addEventListener('change', function() {
-                const manualInput = document.getElementById('digitosCodigoAreaManual');
-                if (this.value === 'manual') {
-                    manualInput.classList.remove('hidden');
-                } else {
-                    manualInput.classList.add('hidden');
-                }
-            });
-        });
+    function contar(texto) {
+        return texto.split('\n').filter(l => l.trim() !== '').length;
+    }
 
-        function actualizarContador(inputId, contadorId) {
-            const texto = document.getElementById(inputId).value;
-            const numeros = texto.split('\n').filter(n => n.trim() !== '');
-            document.getElementById(contadorId).textContent = `📊 Números ${inputId === 'numeros' ? 'ingresados' : 'en resultado'}: ${numeros.length}`;
-        }
+    function actualizarContador(textareaId, contadorId) {
+        $(contadorId).textContent = contar($(textareaId).value);
+    }
 
-        function toggleCodigoAreaManual() {
-            const selector = document.getElementById('codigoAreaSelector').value;
-            const manualInput = document.getElementById('codigoAreaManual');
-            
-            if (selector === 'manual') {
-                manualInput.classList.remove('hidden');
-            } else {
-                manualInput.classList.add('hidden');
-            }
-        }
+    function setModo(nombre) { $('lcdMode').textContent = 'MODO · ' + nombre; }
 
-        // Extractor de números telefónicos
-        function extraerNumeros() {
-            const texto = document.getElementById('textoExtractor').value;
-            const minDigitos = parseInt(document.getElementById('minDigitos').value) || 7;
-            const codigoAreaSelector = document.getElementById('codigoAreaSelector').value;
-            
-            // Regex mejorado para capturar números telefónicos
-            const regex = /[\+]?[(]?[0-9]{1,4}[)]?[-\s\.]?[(]?[0-9]{1,4}[)]?[-\s\.]?[0-9]{1,5}[-\s\.]?[0-9]{1,5}/g;
-            
-            let numeros = texto.match(regex) || [];
-            
-            // Limpiar números y filtrar por longitud mínima
-            numeros = numeros.map(num => num.replace(/[^\d]/g, ''))
-                             .filter(num => num.length >= minDigitos);
-            
-            // Eliminar duplicados
-            numeros = [...new Set(numeros)];
-            
-            if (numeros.length === 0) {
-                alert('No se encontraron números telefónicos en el texto.');
-                return;
-            }
-            
-            // Eliminar código de área si está seleccionado
-            let digitosEliminar = 0;
-            if (codigoAreaSelector === 'manual') {
-                digitosEliminar = parseInt(document.getElementById('digitosEliminarArea').value) || 0;
-            } else {
-                digitosEliminar = parseInt(codigoAreaSelector) || 0;
-            }
-            
-            if (digitosEliminar > 0) {
-                numeros = numeros.map(num => num.slice(digitosEliminar));
-                // Filtrar números que quedaron muy cortos después de eliminar
-                numeros = numeros.filter(num => num.length >= 6);
-            }
-            
-            // Colocar en el área de procesamiento
-            document.getElementById('numeros').value = numeros.join('\n');
-            actualizarContador('numeros', 'contadorEntrada');
-            
-            const mensaje = digitosEliminar > 0 
-                ? `✅ Se extrajeron ${numeros.length} números únicos (código de área de ${digitosEliminar} dígito${digitosEliminar > 1 ? 's' : ''} eliminado)`
-                : `✅ Se extrajeron ${numeros.length} números telefónicos únicos`;
-            
-            alert(mensaje);
-        }
-
-        function procesarNumeros() {
-            if (!operacionSeleccionada) {
-                alert('⚠️ Por favor, selecciona una operación primero.');
-                return;
-            }
-
-            const numerosTexto = document.getElementById('numeros').value;
-            let numeros = numerosTexto.split('\n')
-                                      .map(n => n.trim())
-                                      .filter(n => n !== '');
-
-            if (numeros.length === 0) {
-                alert('⚠️ Por favor, ingresa números para procesar.');
-                return;
-            }
-
-            let resultados = [];
-
-            switch (operacionSeleccionada) {
-                case 'eliminar-codigo-area':
-                    const selectorArea = document.getElementById('codigoAreaProcesador').value;
-                    let digitosArea = 0;
-                    
-                    if (selectorArea === 'manual') {
-                        digitosArea = parseInt(document.getElementById('digitosCodigoAreaManual').value);
-                        if (!digitosArea || digitosArea < 1) {
-                            alert('⚠️ Por favor, ingresa una cantidad válida de dígitos.');
-                            return;
-                        }
-                    } else {
-                        digitosArea = parseInt(selectorArea);
-                    }
-                    
-                    resultados = numeros.map(numero => numero.slice(digitosArea));
-                    break;
-
-                case 'aleatorizar':
-                    resultados = aleatorizar(numeros);
-                    break;
-
-                case 'eliminar-inicio':
-                    const cantInicio = parseInt(document.getElementById('cantidadDigitos').value);
-                    if (!cantInicio || cantInicio < 1) {
-                        alert('⚠️ Por favor, ingresa una cantidad válida de dígitos.');
-                        return;
-                    }
-                    resultados = numeros.map(numero => numero.slice(cantInicio));
-                    break;
-
-                case 'eliminar-final':
-                    const cantFinal = parseInt(document.getElementById('cantidadDigitos').value);
-                    if (!cantFinal || cantFinal < 1) {
-                        alert('⚠️ Por favor, ingresa una cantidad válida de dígitos.');
-                        return;
-                    }
-                    resultados = numeros.map(numero => numero.slice(0, -cantFinal));
-                    break;
-
-                case 'agregar-inicio':
-                    const digitosInicio = document.getElementById('digitosAgregar').value.trim();
-                    if (!digitosInicio) {
-                        alert('⚠️ Por favor, ingresa los dígitos a agregar.');
-                        return;
-                    }
-                    resultados = numeros.map(numero => digitosInicio + numero);
-                    break;
-
-                case 'agregar-final':
-                    const digitosFinal = document.getElementById('digitosAgregar').value.trim();
-                    if (!digitosFinal) {
-                        alert('⚠️ Por favor, ingresa los dígitos a agregar.');
-                        return;
-                    }
-                    resultados = numeros.map(numero => numero + digitosFinal);
-                    break;
-
-                case 'formato-random':
-                    // NUEVA FUNCIÓN: Formato Random
-                    const numerosLimpios = numeros.map(n => n.trim()).filter(n => n);
-                    resultados = [`<random(${numerosLimpios.join('|')})>`];
-                    break;
-
-                case 'formato-array':
-                    // NUEVA FUNCIÓN: Formato Array
-                    const numerosArray = numeros.map(n => n.trim()).filter(n => n);
-                    resultados = numerosArray.map(n => `"${n}",`);
-                    break;
-
-                case 'formato-personalizado':
-                    const formato = document.getElementById('formatoPersonalizado').value.trim();
-                    if (!formato) {
-                        alert('⚠️ Por favor, ingresa un formato personalizado.');
-                        return;
-                    }
-                    resultados = aplicarFormatoPersonalizado(numeros, formato);
-                    break;
-
-                case 'eliminar-duplicados':
-                    resultados = [...new Set(numeros)];
-                    break;
-            }
-
-            // CORRECCIÓN: Limpiar espacios al final
-            resultados = resultados.map(r => r.trim());
-
-            document.getElementById('resultado').value = resultados.join('\n');
-            actualizarContador('resultado', 'contadorResultado');
-
-            // Animación de éxito
-            const resultadoTextarea = document.getElementById('resultado');
-            resultadoTextarea.classList.add('processing');
-            setTimeout(() => resultadoTextarea.classList.remove('processing'), 800);
-        }
-
-        function aleatorizar(array) {
-            const newArray = [...array];
-            for (let i = newArray.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
-            }
-            return newArray;
-        }
-
-        function aplicarFormatoPersonalizado(numeros, formato) {
-            return numeros.map(numero => {
-                let numeroLimpio = numero.replace(/\D/g, '');
-                let resultado = '';
-                let indiceNumero = 0;
-                
-                for (let i = 0; i < formato.length; i++) {
-                    if (formato[i] === 'X' && indiceNumero < numeroLimpio.length) {
-                        resultado += numeroLimpio[indiceNumero];
-                        indiceNumero++;
-                    } else if (formato[i] !== 'X') {
-                        resultado += formato[i];
-                    }
-                }
-                
-                return resultado;
-            });
-        }
-
-        function copiarResultados() {
-            const resultado = document.getElementById('resultado');
-            if (!resultado.value) {
-                alert('⚠️ No hay resultados para copiar.');
-                return;
-            }
-            
-            resultado.select();
+    async function copiarTexto(id) {
+        const texto = $(id).value;
+        if (!texto) return;
+        try {
+            await navigator.clipboard.writeText(texto);
+        } catch (e) {
+            $(id).select();
             document.execCommand('copy');
-            
-            // Feedback visual
-            const btn = event.target;
-            const textoOriginal = btn.textContent;
-            btn.textContent = '✅ Copiado!';
-            setTimeout(() => btn.textContent = textoOriginal, 2000);
         }
+        mostrarEstado('', 'copiado al portapapeles', 'ok');
+    }
 
-        function guardarResultados() {
-            const resultados = document.getElementById('resultado').value;
-            if (!resultados) {
-                alert('⚠️ No hay resultados para guardar.');
-                return;
-            }
-            
-            const blob = new Blob([resultados], { type: 'text/plain;charset=utf-8' });
-            const a = document.createElement('a');
-            const fecha = new Date().toISOString().slice(0, 10);
-            a.href = URL.createObjectURL(blob);
-            a.download = `numeros_${fecha}.txt`;
-            a.click();
-            URL.revokeObjectURL(a.href);
-        }
+    function guardarTexto(id, nombre) {
+        const texto = $(id).value;
+        if (!texto) return;
+        const blob = new Blob([texto], { type: 'text/plain;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${nombre}_${new Date().toISOString().slice(0, 10)}.txt`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+    }
 
-        // Event listeners
-        document.getElementById('numeros').addEventListener('input', () => {
-            actualizarContador('numeros', 'contadorEntrada');
-        });
-
-        document.getElementById('resultado').addEventListener('input', () => {
-            actualizarContador('resultado', 'contadorResultado');
-        });
-
-        // Inicializar contadores
+    function limpiarTodo() {
+        $('numeros').value = '';
+        $('resultado').value = '';
         actualizarContador('numeros', 'contadorEntrada');
         actualizarContador('resultado', 'contadorResultado');
-    </script>
+        $('lcdLine1').textContent = 'LISTO';
+        mostrarEstado('', 'ingresa números para empezar', '');
+    }
+
+    /* ---------- Preferencias recordadas (localStorage) ---------- */
+
+    const PREF_KEY = 'rp-prefs';
+
+    function leerPrefs() {
+        try { return JSON.parse(localStorage.getItem(PREF_KEY)) || {}; }
+        catch (e) { return {}; }
+    }
+
+    function guardarPref(clave, valor) {
+        const p = leerPrefs();
+        p[clave] = valor;
+        localStorage.setItem(PREF_KEY, JSON.stringify(p));
+    }
+
+    function aplicarPrefs() {
+        const p = leerPrefs();
+        document.querySelectorAll('[data-pref]').forEach(el => {
+            if (!(el.id in p)) return;
+            if (el.type === 'checkbox') el.checked = !!p[el.id];
+            else el.value = p[el.id];
+        });
+        ['secExtractor', 'secRegion', 'secExcluir'].forEach(id => {
+            if (p['open-' + id] !== undefined) $(id).open = !!p['open-' + id];
+        });
+        // Mostrar los campos extra que correspondan a los selectores restaurados
+        toggleCampo('codigoAreaManual', $('codigoAreaSelector').value === 'manual');
+        toggleCampo('digitosCodigoAreaManual', $('codigoAreaProcesador').value === 'manual');
+    }
+
+    /* ---------- Sonido (síntesis en el navegador, sin archivos) ---------- */
+
+    let audioCtx = null;
+    let sonidoOn = localStorage.getItem('rp-sonido') !== 'off';
+
+    function getCtx() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+    }
+
+    function tono(freq, dur, vol, tipo, retraso = 0) {
+        if (!sonidoOn) return;
+        const ctx = getCtx();
+        const t = ctx.currentTime + retraso;
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = tipo || 'square';
+        o.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g).connect(ctx.destination);
+        o.start(t);
+        o.stop(t + dur + 0.02);
+    }
+
+    // Tic muy suave al pasar sobre un botón
+    function sonidoHover() { tono(2200, 0.018, 0.0045, 'triangle'); }
+    // Dos notas cortas tipo pixel al pulsar Procesar
+    function sonidoProcesar() { tono(988, 0.05, 0.035, 'square'); tono(1319, 0.09, 0.035, 'square', 0.06); }
+
+    function toggleSonido() {
+        sonidoOn = !sonidoOn;
+        localStorage.setItem('rp-sonido', sonidoOn ? 'on' : 'off');
+        $('btnSonido').textContent = sonidoOn ? 'SONIDO ON' : 'SONIDO OFF';
+        if (sonidoOn) sonidoProcesar();
+    }
+
+    /* ---------- Ojos que siguen el cursor (desplazamiento leve) ---------- */
+
+    document.addEventListener('pointermove', e => {
+        const face = $('face');
+        const r = face.getBoundingClientRect();
+        const dx = e.clientX - (r.left + r.width / 2);
+        const dy = e.clientY - (r.top + r.height / 2);
+        const d = Math.hypot(dx, dy) || 1;
+        const k = Math.min(d / 260, 1);
+        face.style.setProperty('--gx', ((dx / d) * k * 4).toFixed(2) + 'px');
+        face.style.setProperty('--gy', ((dy / d) * k * 3).toFixed(2) + 'px');
+    });
+
+    /* ---------- Extractor ---------- */
+
+    // Bloques de dígitos con separadores simples; cada grupo tiene al menos 2 dígitos.
+    const REGEX_CANDIDATOS = /(?<![\w])(?:\+|00)?\d{2,}(?:[ .\-()\/]+\d{2,})*(?![\w])/g;
+
+    function esFecha(texto) {
+        return /^\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}$/.test(texto) ||
+               /^\d{4}[\/.\-]\d{1,2}[\/.\-]\d{1,2}$/.test(texto);
+    }
+
+    function esPrecioOPorcentaje(texto, textoCompleto, indice) {
+        const antes = textoCompleto[indice - 1] || '';
+        const despues = textoCompleto[indice + texto.length] || '';
+        return /[$€£¥%]/.test(antes) || /[%$€£¥]/.test(despues);
+    }
+
+    function extraerNumeros() {
+        setModo('EXTRAER');
+        const texto = $('textoExtractor').value;
+        const minDigitos = Math.max(5, parseInt($('minDigitos').value) || 7);
+        const selector = $('codigoAreaSelector').value;
+
+        const encontrados = [];
+        let m;
+        REGEX_CANDIDATOS.lastIndex = 0;
+        while ((m = REGEX_CANDIDATOS.exec(texto)) !== null) {
+            const bruto = m[0];
+            if (esFecha(bruto)) continue;
+            if (esPrecioOPorcentaje(bruto, texto, m.index)) continue;
+
+            let digitos = bruto.replace(/\D/g, '');
+            if (digitos.startsWith('00')) digitos = digitos.slice(2);
+            if (digitos.length < minDigitos || digitos.length > 15) continue;
+            encontrados.push(digitos);
+        }
+
+        let numeros = [...new Set(encontrados)];
+
+        // Validación opcional de lo extraído (antes de quitar el código de área)
+        let descartados = 0;
+        if ($('valExtractor').checked) {
+            const v = aplicarValidacion(numeros, true);
+            if (v === null) return;
+            numeros = v.valores;
+            descartados = v.descartados.length;
+        }
+
+        if (numeros.length === 0) {
+            mostrarEstado('', 'no encontré números válidos en el texto', 'warn');
+            return;
+        }
+
+        const digitosEliminar = selector === 'manual'
+            ? (parseInt($('digitosEliminarArea').value) || 0)
+            : (parseInt(selector) || 0);
+
+        if (digitosEliminar > 0) {
+            numeros = numeros.map(n => n.slice(digitosEliminar)).filter(n => n.length >= 6);
+            numeros = [...new Set(numeros)];
+        }
+
+        $('numeros').value = numeros.join('\n');
+        actualizarContador('numeros', 'contadorEntrada');
+        $('lcdLine1').textContent = numeros.length;
+        const extras = [
+            digitosEliminar > 0 ? `sin ${digitosEliminar} de área` : '',
+            descartados ? `${descartados} descartados` : ''
+        ].filter(Boolean).join(' · ');
+        mostrarEstado('', `números extraídos${extras ? ' · ' + extras : ''}`, 'ok');
+    }
+
+    /* ---------- Países y regiones ---------- */
+
+    const REGIONES = {
+        NA:   { nombre: 'Norteamérica',           color: '#4aa6e6' },
+        CA:   { nombre: 'Centroamérica y Caribe', color: '#ff8a3d' },
+        SA:   { nombre: 'Sudamérica',             color: '#79cc6e' },
+        EU:   { nombre: 'Europa',                 color: '#a48ae8' },
+        ME:   { nombre: 'Medio Oriente',          color: '#f29bc5' },
+        AF:   { nombre: 'África',                 color: '#f6cf55' },
+        AS:   { nombre: 'Asia',                   color: '#3fb8a6' },
+        OC:   { nombre: 'Oceanía',                color: '#a5cf4b' },
+        SIN:  { nombre: 'Sin código de país',     color: '#8a847a' },
+        DESC: { nombre: 'Código no reconocido',   color: '#6b655c' }
+    };
+
+    // [código, nombre, región]. Los códigos de 4 dígitos son del Caribe dentro del plan +1.
+    const PAISES = [
+        ['1', 'Estados Unidos / Canadá', 'NA'],
+        ['1242', 'Bahamas', 'CA'], ['1246', 'Barbados', 'CA'], ['1264', 'Anguila', 'CA'],
+        ['1268', 'Antigua y Barbuda', 'CA'], ['1284', 'Islas Vírgenes Británicas', 'CA'],
+        ['1340', 'Islas Vírgenes EE.UU.', 'CA'], ['1345', 'Islas Caimán', 'CA'],
+        ['1441', 'Bermudas', 'CA'], ['1473', 'Granada', 'CA'], ['1649', 'Islas Turcas y Caicos', 'CA'],
+        ['1664', 'Montserrat', 'CA'], ['1670', 'Islas Marianas del Norte', 'OC'], ['1671', 'Guam', 'OC'],
+        ['1684', 'Samoa Americana', 'OC'], ['1721', 'Sint Maarten', 'CA'], ['1758', 'Santa Lucía', 'CA'],
+        ['1767', 'Dominica', 'CA'], ['1784', 'San Vicente y las Granadinas', 'CA'],
+        ['1787', 'Puerto Rico', 'CA'], ['1809', 'República Dominicana', 'CA'], ['1829', 'República Dominicana', 'CA'],
+        ['1849', 'República Dominicana', 'CA'], ['1868', 'Trinidad y Tobago', 'CA'], ['1869', 'San Cristóbal y Nieves', 'CA'],
+        ['1876', 'Jamaica', 'CA'], ['1939', 'Puerto Rico', 'CA'],
+        ['7', 'Rusia / Kazajistán', 'EU'],
+        ['20', 'Egipto', 'AF'], ['27', 'Sudáfrica', 'AF'],
+        ['30', 'Grecia', 'EU'], ['31', 'Países Bajos', 'EU'], ['32', 'Bélgica', 'EU'], ['33', 'Francia', 'EU'],
+        ['34', 'España', 'EU'], ['36', 'Hungría', 'EU'], ['39', 'Italia', 'EU'], ['40', 'Rumania', 'EU'],
+        ['41', 'Suiza', 'EU'], ['43', 'Austria', 'EU'], ['44', 'Reino Unido', 'EU'], ['45', 'Dinamarca', 'EU'],
+        ['46', 'Suecia', 'EU'], ['47', 'Noruega', 'EU'], ['48', 'Polonia', 'EU'], ['49', 'Alemania', 'EU'],
+        ['51', 'Perú', 'SA'], ['52', 'México', 'NA'], ['53', 'Cuba', 'CA'], ['54', 'Argentina', 'SA'],
+        ['55', 'Brasil', 'SA'], ['56', 'Chile', 'SA'], ['57', 'Colombia', 'SA'], ['58', 'Venezuela', 'SA'],
+        ['60', 'Malasia', 'AS'], ['61', 'Australia', 'OC'], ['62', 'Indonesia', 'AS'], ['63', 'Filipinas', 'AS'],
+        ['64', 'Nueva Zelanda', 'OC'], ['65', 'Singapur', 'AS'], ['66', 'Tailandia', 'AS'],
+        ['81', 'Japón', 'AS'], ['82', 'Corea del Sur', 'AS'], ['84', 'Vietnam', 'AS'], ['86', 'China', 'AS'],
+        ['90', 'Turquía', 'ME'], ['91', 'India', 'AS'], ['92', 'Pakistán', 'AS'], ['93', 'Afganistán', 'AS'],
+        ['94', 'Sri Lanka', 'AS'], ['95', 'Myanmar', 'AS'], ['98', 'Irán', 'ME'],
+        ['212', 'Marruecos', 'AF'], ['213', 'Argelia', 'AF'], ['216', 'Túnez', 'AF'], ['218', 'Libia', 'AF'],
+        ['220', 'Gambia', 'AF'], ['221', 'Senegal', 'AF'], ['222', 'Mauritania', 'AF'], ['223', 'Malí', 'AF'],
+        ['224', 'Guinea', 'AF'], ['225', 'Costa de Marfil', 'AF'], ['226', 'Burkina Faso', 'AF'],
+        ['227', 'Níger', 'AF'], ['228', 'Togo', 'AF'], ['229', 'Benín', 'AF'], ['230', 'Mauricio', 'AF'],
+        ['231', 'Liberia', 'AF'], ['232', 'Sierra Leona', 'AF'], ['233', 'Ghana', 'AF'], ['234', 'Nigeria', 'AF'],
+        ['235', 'Chad', 'AF'], ['236', 'República Centroafricana', 'AF'], ['237', 'Camerún', 'AF'],
+        ['238', 'Cabo Verde', 'AF'], ['240', 'Guinea Ecuatorial', 'AF'], ['241', 'Gabón', 'AF'],
+        ['242', 'Congo', 'AF'], ['243', 'RD del Congo', 'AF'], ['244', 'Angola', 'AF'], ['249', 'Sudán', 'AF'],
+        ['250', 'Ruanda', 'AF'], ['251', 'Etiopía', 'AF'], ['252', 'Somalia', 'AF'], ['253', 'Yibuti', 'AF'],
+        ['254', 'Kenia', 'AF'], ['255', 'Tanzania', 'AF'], ['256', 'Uganda', 'AF'], ['257', 'Burundi', 'AF'],
+        ['258', 'Mozambique', 'AF'], ['260', 'Zambia', 'AF'], ['261', 'Madagascar', 'AF'], ['263', 'Zimbabue', 'AF'],
+        ['264', 'Namibia', 'AF'], ['265', 'Malaui', 'AF'], ['266', 'Lesoto', 'AF'], ['267', 'Botsuana', 'AF'],
+        ['268', 'Esuatini', 'AF'], ['351', 'Portugal', 'EU'], ['352', 'Luxemburgo', 'EU'], ['353', 'Irlanda', 'EU'],
+        ['354', 'Islandia', 'EU'], ['355', 'Albania', 'EU'], ['356', 'Malta', 'EU'], ['357', 'Chipre', 'EU'],
+        ['358', 'Finlandia', 'EU'], ['359', 'Bulgaria', 'EU'], ['370', 'Lituania', 'EU'], ['371', 'Letonia', 'EU'],
+        ['372', 'Estonia', 'EU'], ['373', 'Moldavia', 'EU'], ['374', 'Armenia', 'AS'], ['375', 'Bielorrusia', 'EU'],
+        ['376', 'Andorra', 'EU'], ['377', 'Mónaco', 'EU'], ['378', 'San Marino', 'EU'], ['380', 'Ucrania', 'EU'],
+        ['381', 'Serbia', 'EU'], ['382', 'Montenegro', 'EU'], ['385', 'Croacia', 'EU'], ['386', 'Eslovenia', 'EU'],
+        ['387', 'Bosnia y Herzegovina', 'EU'], ['389', 'Macedonia del Norte', 'EU'],
+        ['420', 'Chequia', 'EU'], ['421', 'Eslovaquia', 'EU'], ['423', 'Liechtenstein', 'EU'],
+        ['350', 'Gibraltar', 'EU'], ['591', 'Bolivia', 'SA'], ['592', 'Guyana', 'SA'], ['593', 'Ecuador', 'SA'],
+        ['594', 'Guayana Francesa', 'SA'], ['595', 'Paraguay', 'SA'], ['597', 'Surinam', 'SA'], ['598', 'Uruguay', 'SA'],
+        ['501', 'Belice', 'CA'], ['502', 'Guatemala', 'CA'], ['503', 'El Salvador', 'CA'], ['504', 'Honduras', 'CA'],
+        ['505', 'Nicaragua', 'CA'], ['506', 'Costa Rica', 'CA'], ['507', 'Panamá', 'CA'], ['509', 'Haití', 'CA'],
+        ['960', 'Maldivas', 'AS'], ['961', 'Líbano', 'ME'], ['962', 'Jordania', 'ME'], ['963', 'Siria', 'ME'],
+        ['964', 'Irak', 'ME'], ['965', 'Kuwait', 'ME'], ['966', 'Arabia Saudita', 'ME'], ['967', 'Yemen', 'ME'],
+        ['968', 'Omán', 'ME'], ['970', 'Palestina', 'ME'], ['971', 'Emiratos Árabes Unidos', 'ME'],
+        ['972', 'Israel', 'ME'], ['973', 'Baréin', 'ME'], ['974', 'Catar', 'ME'], ['975', 'Bután', 'AS'],
+        ['976', 'Mongolia', 'AS'], ['977', 'Nepal', 'AS'], ['992', 'Tayikistán', 'AS'], ['993', 'Turkmenistán', 'AS'],
+        ['994', 'Azerbaiyán', 'AS'], ['995', 'Georgia', 'AS'], ['996', 'Kirguistán', 'AS'], ['998', 'Uzbekistán', 'AS'],
+        ['670', 'Timor Oriental', 'AS'], ['673', 'Brunéi', 'AS'], ['675', 'Papúa Nueva Guinea', 'OC'],
+        ['676', 'Tonga', 'OC'], ['677', 'Islas Salomón', 'OC'], ['678', 'Vanuatu', 'OC'], ['679', 'Fiyi', 'OC'],
+        ['680', 'Palaos', 'OC'], ['682', 'Islas Cook', 'OC'], ['683', 'Niue', 'OC'], ['685', 'Samoa', 'OC'],
+        ['686', 'Kiribati', 'OC'], ['687', 'Nueva Caledonia', 'OC'], ['688', 'Tuvalu', 'OC'],
+        ['689', 'Polinesia Francesa', 'OC'], ['691', 'Micronesia', 'OC'], ['692', 'Islas Marshall', 'OC'],
+        ['886', 'Taiwán', 'AS'], ['852', 'Hong Kong', 'AS'], ['853', 'Macao', 'AS'], ['855', 'Camboya', 'AS'],
+        ['856', 'Laos', 'AS'], ['880', 'Bangladés', 'AS']
+    ];
+
+    const MAPA_PAISES = {};
+    PAISES.forEach(([codigo, nombre, region]) => { MAPA_PAISES[codigo] = { codigo, nombre, region }; });
+
+    // Busca el código más largo (4, 3, 2 o 1 dígitos) al inicio del número
+    function detectarPais(digitos) {
+        for (const largo of [4, 3, 2, 1]) {
+            const p = MAPA_PAISES[digitos.slice(0, largo)];
+            if (p) return p;
+        }
+        return null;
+    }
+
+    // Quita símbolos y detecta si la línea traía + o 00
+    function analizarNumero(linea) {
+        const s = linea.trim();
+        const conPrefijo = /^(\+|00)/.test(s);
+        let digitos = s.replace(/\D/g, '');
+        if (s.startsWith('00')) digitos = s.slice(2).replace(/\D/g, '');
+        return { original: s, digitos, conPrefijo };
+    }
+
+    function clasificarNumero(analisis, detectarSinPrefijo) {
+        if (!analisis.conPrefijo && !detectarSinPrefijo) {
+            return { region: 'SIN', pais: null };
+        }
+        const pais = detectarPais(analisis.digitos);
+        if (!pais) return { region: 'DESC', pais: null };
+        return { region: pais.region, pais };
+    }
+
+    /* ---------- Validación con libphonenumber-js ---------- */
+
+    // Devuelve { valores, descartados } con las líneas originales que pasan la validación,
+    // o null si la librería no cargó. Con activo = false solo limpia espacios y vacíos.
+    function aplicarValidacion(lineas, activo) {
+        const limpias = lineas.map(l => l.trim()).filter(l => l !== '');
+        if (!activo) return { valores: limpias, descartados: [] };
+
+        if (typeof libphonenumber === 'undefined') {
+            mostrarEstado('', 'no cargó la validación (¿sin conexión?)', 'err');
+            return null;
+        }
+
+        const pais = $('paisDefecto').value || undefined;
+        const valores = [];
+        const descartados = [];
+
+        limpias.forEach(s => {
+            const conPrefijo = /^(\+|00)/.test(s);
+            const cuerpo = s.startsWith('00') ? s.slice(2) : s;
+            const digitos = cuerpo.replace(/\D/g, '');
+
+            if (!digitos) { descartados.push({ linea: s, motivo: 'sin dígitos' }); return; }
+            if (!conPrefijo && !pais) { descartados.push({ linea: s, motivo: 'sin + ni país por defecto' }); return; }
+
+            const num = libphonenumber.parsePhoneNumberFromString(conPrefijo ? '+' + digitos : digitos, pais);
+            if (!num) { descartados.push({ linea: s, motivo: 'no se puede interpretar' }); return; }
+            if (!num.isValid()) {
+                descartados.push({ linea: s, motivo: num.country ? `no válido para ${num.country}` : 'no válido' });
+                return;
+            }
+            valores.push(s);
+        });
+
+        return { valores, descartados };
+    }
+
+    /* ---------- Agrupar por región ---------- */
+
+    function agruparPorRegion() {
+        setModo('REGIÓN');
+        const v = aplicarValidacion($('listaRegion').value.split('\n'), $('valRegion').checked);
+        if (v === null) return;
+        const lineas = v.valores;
+        if (lineas.length === 0) {
+            mostrarEstado('', 'no hay números para agrupar', 'warn');
+            return;
+        }
+
+        const detectarSin = $('regionDetectarSinPrefijo').checked;
+        const grupos = {};
+
+        lineas.forEach(linea => {
+            const analisis = analizarNumero(linea);
+            if (!analisis.digitos) return;
+            const { region, pais } = clasificarNumero(analisis, detectarSin);
+            if (!grupos[region]) grupos[region] = { total: 0, paises: {}, numeros: [] };
+            const g = grupos[region];
+            g.total++;
+            g.numeros.push(analisis.original);
+            const claveP = pais ? `${pais.nombre} +${pais.codigo}` : 'sin país identificado';
+            g.paises[claveP] = (g.paises[claveP] || 0) + 1;
+        });
+
+        const orden = ['NA', 'CA', 'SA', 'EU', 'ME', 'AF', 'AS', 'OC', 'DESC', 'SIN'];
+        const contenedor = $('regionResultados');
+        contenedor.innerHTML = '';
+
+        orden.filter(r => grupos[r]).forEach(r => {
+            const g = grupos[r];
+            const info = REGIONES[r];
+            const bloque = document.createElement('div');
+            bloque.className = 'result-block';
+            bloque.style.setProperty('--rc', info.color);
+
+            const lista = Object.entries(g.paises)
+                .sort((a, b) => b[1] - a[1])
+                .map(([nombre, n]) => `<li>${nombre} — ${n}</li>`)
+                .join('');
+
+            const slug = info.nombre.toLowerCase().replace(/\s+/g, '_');
+            bloque.innerHTML = `
+                <div class="result-head">
+                    <span class="name">${info.nombre}</span>
+                    <span class="count">${g.total}</span>
+                </div>
+                <ul class="country-list">${lista}</ul>
+                <textarea id="region-${r}" rows="4" readonly></textarea>
+                <div class="actions">
+                    <button class="bigkey sm" data-copiar="region-${r}">Copiar</button>
+                    <button class="bigkey sm" data-guardar="region-${r}" data-nombre="${slug}">Guardar .txt</button>
+                </div>`;
+            contenedor.appendChild(bloque);
+            bloque.querySelector('textarea').value = g.numeros.join('\n');
+        });
+
+        contenedor.querySelectorAll('[data-copiar]').forEach(b =>
+            b.addEventListener('click', () => copiarTexto(b.dataset.copiar)));
+        contenedor.querySelectorAll('[data-guardar]').forEach(b =>
+            b.addEventListener('click', () => guardarTexto(b.dataset.guardar, b.dataset.nombre)));
+
+        $('lcdLine1').textContent = lineas.length;
+        const extra = v.descartados.length ? ` · ${v.descartados.length} descartados` : '';
+        mostrarEstado('', `agrupados en ${Object.keys(grupos).length} región(es)${extra}`, 'ok');
+    }
+
+    /* ---------- Excluir / conservar ---------- */
+
+    function construirChipsRegiones() {
+        const cont = $('excluirRegiones');
+        cont.innerHTML = '';
+        Object.entries(REGIONES)
+            .filter(([k]) => k !== 'SIN' && k !== 'DESC')
+            .forEach(([k, info]) => {
+                const label = document.createElement('label');
+                label.innerHTML = `<input type="checkbox" id="reg-${k}" data-pref value="${k}">${info.nombre}`;
+                cont.appendChild(label);
+            });
+    }
+
+    function excluirNumeros() {
+        setModo('FILTRAR');
+        const v = aplicarValidacion($('listaExcluir').value.split('\n'), $('valExcluir').checked);
+        if (v === null) return;
+        const lineas = v.valores;
+        if (lineas.length === 0) {
+            mostrarEstado('', 'pega la lista a filtrar', 'warn');
+            return;
+        }
+
+        const codigos = $('codigosExcluir').value
+            .split(/[,;\n]+/)
+            .map(t => t.replace(/\D/g, ''))
+            .filter(t => t.length > 0);
+
+        const regionesMarcadas = [...document.querySelectorAll('#excluirRegiones input:checked')]
+            .map(i => i.value);
+
+        if (codigos.length === 0 && regionesMarcadas.length === 0) {
+            mostrarEstado('', 'indica un código o una región', 'warn');
+            return;
+        }
+
+        const inverso = $('excluirInverso').checked;
+        const detectarSin = $('excluirDetectarSinPrefijo').checked;
+        const restantes = [];
+
+        lineas.forEach(linea => {
+            const analisis = analizarNumero(linea);
+            if (!analisis.digitos) return;
+
+            const porCodigo = codigos.some(c => analisis.digitos.startsWith(c));
+            const { region } = clasificarNumero(analisis, detectarSin);
+            const coincide = porCodigo || regionesMarcadas.includes(region);
+
+            // Modo normal: se quitan los que coinciden. Modo inverso: se quedan solo los que coinciden.
+            const conservar = inverso ? coincide : !coincide;
+            if (!conservar) return;
+            restantes.push(analisis.original);
+        });
+
+        const quitados = lineas.length - restantes.length;
+        $('resultadoExcluir').value = restantes.join('\n');
+        $('contadorExcluir').innerHTML = `restantes <b>${restantes.length}</b> · ${inverso ? 'fuera del filtro' : 'excluidos'} <b>${quitados}</b>`;
+        mostrarEstado('', inverso ? `conservados ${restantes.length} número(s)` : `${quitados} número(s) excluidos`, 'ok');
+    }
+
+    /* ---------- Procesador principal ---------- */
+
+    let operacionSeleccionada = '';
+
+    const CAMPOS_POR_OPERACION = {
+        'eliminar-codigo-area': 'extraCodigoArea',
+        'eliminar-inicio': 'extraCantidad',
+        'eliminar-final': 'extraCantidad',
+        'agregar-inicio': 'extraDigitos',
+        'agregar-final': 'extraDigitos',
+        'formato-personalizado': 'extraFormato',
+        'formato-random': 'infoRandom',
+        'formato-array': 'infoArray'
+    };
+
+    const NOMBRES_OPERACION = {
+        'eliminar-codigo-area': 'QUITAR ÁREA', 'eliminar-inicio': 'QUITAR INICIO', 'eliminar-final': 'QUITAR FINAL',
+        'aleatorizar': 'AZAR', 'agregar-inicio': 'AGREGAR INICIO', 'agregar-final': 'AGREGAR FINAL',
+        'formato-random': 'FORMATO RANDOM', 'formato-array': 'FORMATO ARRAY',
+        'formato-personalizado': 'FORMATO', 'eliminar-duplicados': 'ÚNICOS'
+    };
+
+    function seleccionarOperacion(boton, operacion, silencioso) {
+        operacionSeleccionada = operacion;
+        document.querySelectorAll('.key').forEach(b => b.classList.remove('sel'));
+        boton.classList.add('sel');
+        document.querySelectorAll('.extra').forEach(e => e.classList.remove('visible'));
+        const campo = CAMPOS_POR_OPERACION[operacion];
+        if (campo) $(campo).classList.add('visible');
+        setModo(NOMBRES_OPERACION[operacion]);
+        if (!silencioso) mostrarEstado('', 'operación lista · pulsa Procesar', '');
+        guardarPref('op', operacion);
+    }
+
+    function procesarNumeros() {
+        sonidoProcesar();
+
+        if (!operacionSeleccionada) {
+            mostrarEstado('', 'elige una tecla de operación', 'warn');
+            return;
+        }
+
+        const v = aplicarValidacion($('numeros').value.split('\n'), $('valNumeros').checked);
+        if (v === null) return;
+        const numeros = v.valores;
+        if (numeros.length === 0) {
+            mostrarEstado('', 'no hay números válidos para procesar', 'warn');
+            return;
+        }
+
+        let resultados = [];
+
+        switch (operacionSeleccionada) {
+            case 'eliminar-codigo-area': {
+                const sel = $('codigoAreaProcesador').value;
+                const digitos = sel === 'manual' ? parseInt($('digitosCodigoAreaManual').value) : parseInt(sel);
+                if (!digitos || digitos < 1) return mostrarEstado('', 'cantidad de dígitos no válida', 'warn');
+                resultados = numeros.map(n => n.slice(digitos));
+                break;
+            }
+            case 'aleatorizar':
+                resultados = aleatorizar(numeros);
+                break;
+            case 'eliminar-inicio': {
+                const cant = parseInt($('cantidadDigitos').value);
+                if (!cant || cant < 1) return mostrarEstado('', 'cantidad de dígitos no válida', 'warn');
+                resultados = numeros.map(n => n.slice(cant));
+                break;
+            }
+            case 'eliminar-final': {
+                const cant = parseInt($('cantidadDigitos').value);
+                if (!cant || cant < 1) return mostrarEstado('', 'cantidad de dígitos no válida', 'warn');
+                resultados = numeros.map(n => n.slice(0, -cant));
+                break;
+            }
+            case 'agregar-inicio': {
+                const d = $('digitosAgregar').value.trim();
+                if (!d) return mostrarEstado('', 'ingresa los dígitos a agregar', 'warn');
+                resultados = numeros.map(n => d + n);
+                break;
+            }
+            case 'agregar-final': {
+                const d = $('digitosAgregar').value.trim();
+                if (!d) return mostrarEstado('', 'ingresa los dígitos a agregar', 'warn');
+                resultados = numeros.map(n => n + d);
+                break;
+            }
+            case 'formato-random':
+                resultados = [`<random(${numeros.join('|')})>`];
+                break;
+            case 'formato-array':
+                resultados = numeros.map(n => `"${n}",`);
+                break;
+            case 'formato-personalizado': {
+                const formato = $('formatoPersonalizado').value.trim();
+                if (!formato) return mostrarEstado('', 'ingresa un formato', 'warn');
+                resultados = aplicarFormatoPersonalizado(numeros, formato);
+                break;
+            }
+            case 'eliminar-duplicados':
+                resultados = [...new Set(numeros)];
+                break;
+        }
+
+        resultados = resultados.map(r => r.trim());
+        $('resultado').value = resultados.join('\n');
+        actualizarContador('resultado', 'contadorResultado');
+        $('lcdLine1').textContent = resultados.length;
+        const extra = v.descartados.length ? ` · ${v.descartados.length} descartados` : '';
+        mostrarEstado('', `listo · ${resultados.length} línea(s)${extra}`, 'ok');
+    }
+
+    function aleatorizar(array) {
+        const a = [...array];
+        for (let i = a.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+    }
+
+    function aplicarFormatoPersonalizado(numeros, formato) {
+        return numeros.map(numero => {
+            const limpio = numero.replace(/\D/g, '');
+            let resultado = '';
+            let idx = 0;
+            for (const ch of formato) {
+                if (ch === 'X') {
+                    if (idx < limpio.length) resultado += limpio[idx++];
+                } else {
+                    resultado += ch;
+                }
+            }
+            return resultado;
+        });
+    }
+
+    /* ---------- Inicialización ---------- */
+
+    construirChipsRegiones();
+    aplicarPrefs();
+
+    // Guardar cada cambio de ajuste
+    document.addEventListener('change', e => {
+        if (e.target.matches('[data-pref]')) {
+            guardarPref(e.target.id, e.target.type === 'checkbox' ? e.target.checked : e.target.value);
+        }
+    });
+    document.addEventListener('input', e => {
+        if (e.target.matches('input[type="text"][data-pref], input[type="number"][data-pref]')) {
+            guardarPref(e.target.id, e.target.value);
+        }
+    });
+    ['secExtractor', 'secRegion', 'secExcluir'].forEach(id =>
+        $(id).addEventListener('toggle', () => guardarPref('open-' + id, $(id).open)));
+
+    document.querySelectorAll('.key').forEach(btn =>
+        btn.addEventListener('click', () => seleccionarOperacion(btn, btn.dataset.op)));
+    const opGuardada = leerPrefs().op;
+    if (opGuardada) {
+        const btn = document.querySelector(`.key[data-op="${opGuardada}"]`);
+        if (btn) seleccionarOperacion(btn, opGuardada, true);
+    }
+
+    $('numeros').addEventListener('input', () => actualizarContador('numeros', 'contadorEntrada'));
+    $('resultado').addEventListener('input', () => actualizarContador('resultado', 'contadorResultado'));
+
+    $('btnSonido').textContent = sonidoOn ? 'SONIDO ON' : 'SONIDO OFF';
+    document.querySelectorAll('.key, .bigkey').forEach(b =>
+        b.addEventListener('mouseenter', sonidoHover));
+    document.addEventListener('pointerdown', () => { if (sonidoOn) getCtx(); }, { once: true });
+
+    actualizarContador('numeros', 'contadorEntrada');
+    actualizarContador('resultado', 'contadorResultado');
+</script>
 </body>
 </html>
