@@ -377,6 +377,25 @@
         .result-block .actions { margin-top: 10px; }
         .result-block .bigkey.sm { font-size: 18px; padding: 8px 12px 6px; }
 
+        .subfold { margin: 12px 0 4px; }
+        .subfold > summary {
+            list-style: none;
+            cursor: pointer;
+            font-family: var(--pixel);
+            font-size: 18px;
+            color: var(--screen-glow);
+            user-select: none;
+        }
+        .subfold > summary::-webkit-details-marker { display: none; }
+        .subfold > summary::before { content: '▸ '; color: var(--k-orange); }
+        .subfold[open] > summary::before { content: '▾ '; }
+        .subcount { color: #9fc4c2; font-size: 15px; margin-left: 6px; }
+        .paises-scroll {
+            max-height: 260px;
+            overflow-y: auto;
+            margin-top: 8px;
+            padding-right: 4px;
+        }
         .counter-line { font-family: var(--pixel); font-size: 18px; color: var(--ink); margin: 6px 4px 0; }
         .counter-line b { color: var(--k-orange); font-weight: normal; }
 
@@ -576,6 +595,11 @@
             <label for="codigosExcluir">Códigos de país o área</label>
             <textarea id="codigosExcluir" rows="2" data-pref placeholder="+1809, 52, 57300"></textarea>
             <div class="hint">Un código de país (<code>52</code>) o de área (<code>+1809</code>) coincide con los números que empiecen igual. Sin + se compara con los dígitos tal cual.</div>
+
+            <details class="subfold">
+                <summary>Países <span id="contPaises" class="subcount"></span></summary>
+                <div id="listaPaises" class="chips paises-scroll"></div>
+            </details>
 
             <label>O por región completa</label>
             <div id="excluirRegiones" class="chips"></div>
@@ -950,9 +974,16 @@
             const digitos = cuerpo.replace(/\D/g, '');
 
             if (!digitos) { descartados.push({ linea: s, motivo: 'sin dígitos' }); return; }
-            if (!conPrefijo && !pais) { descartados.push({ linea: s, motivo: 'sin + ni país por defecto' }); return; }
 
-            const num = libphonenumber.parsePhoneNumberFromString(conPrefijo ? '+' + digitos : digitos, pais);
+            // Con +: internacional. Sin +: con país por defecto si existe, si no como internacional
+            // (así un número como 34612345678 se reconoce por su código de país).
+            let num;
+            if (!conPrefijo && pais) {
+                num = libphonenumber.parsePhoneNumberFromString(digitos, pais);
+            } else {
+                num = libphonenumber.parsePhoneNumberFromString('+' + digitos);
+            }
+
             if (!num) { descartados.push({ linea: s, motivo: 'no se puede interpretar' }); return; }
             if (!num.isValid()) {
                 descartados.push({ linea: s, motivo: num.country ? `no válido para ${num.country}` : 'no válido' });
@@ -1045,6 +1076,49 @@
                 label.innerHTML = `<input type="checkbox" id="reg-${k}" data-pref value="${k}">${info.nombre}`;
                 cont.appendChild(label);
             });
+    }
+
+    /* ---------- Lista de países (checkboxes) sincronizada con el cuadro de códigos ---------- */
+
+    function construirListaPaises() {
+        const cont = $('listaPaises');
+        cont.innerHTML = '';
+        const vistos = new Set();
+        PAISES.forEach(([codigo, nombre]) => {
+            if (vistos.has(codigo)) return;
+            vistos.add(codigo);
+            const label = document.createElement('label');
+            label.innerHTML = `<input type="checkbox" class="pais-chk" value="${codigo}"><span>+${codigo} ${nombre}</span>`;
+            cont.appendChild(label);
+        });
+    }
+
+    function tokensCodigos() {
+        return $('codigosExcluir').value
+            .split(/[,;\n]+/)
+            .map(t => t.replace(/\D/g, ''))
+            .filter(t => t.length > 0);
+    }
+
+    // Marca en la lista los códigos que ya están escritos en el cuadro
+    function actualizarCheckboxesPaises() {
+        const set = new Set(tokensCodigos());
+        let marcados = 0;
+        document.querySelectorAll('.pais-chk').forEach(c => {
+            c.checked = set.has(c.value);
+            if (c.checked) marcados++;
+        });
+        $('contPaises').textContent = marcados ? `(${marcados})` : '';
+    }
+
+    // Al marcar o desmarcar un país se añade o quita su código del cuadro
+    function alternarCodigo(codigo, activo) {
+        const ta = $('codigosExcluir');
+        let lista = tokensCodigos().filter(t => t !== codigo);
+        if (activo) lista.push(codigo);
+        ta.value = lista.join(', ');
+        guardarPref('codigosExcluir', ta.value);
+        actualizarCheckboxesPaises();
     }
 
     function excluirNumeros() {
@@ -1234,7 +1308,20 @@
     /* ---------- Inicialización ---------- */
 
     construirChipsRegiones();
+    construirListaPaises();
     aplicarPrefs();
+    actualizarCheckboxesPaises();
+
+    // La lista de países y el cuadro de códigos se mantienen sincronizados
+    $('codigosExcluir').addEventListener('input', () => {
+        actualizarCheckboxesPaises();
+        guardarPref('codigosExcluir', $('codigosExcluir').value);
+    });
+    document.addEventListener('change', e => {
+        if (e.target.classList && e.target.classList.contains('pais-chk')) {
+            alternarCodigo(e.target.value, e.target.checked);
+        }
+    });
 
     // Guardar cada cambio de ajuste
     document.addEventListener('change', e => {
